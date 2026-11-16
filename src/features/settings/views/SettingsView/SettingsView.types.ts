@@ -1,1 +1,10 @@
-export type SettingsSection = 'preferences' | 'account';
+import type { TFunction } from 'i18next';
+
+/** Lo que `useSettingsView` entrega a la vista. */
+export interface SettingsViewModel {
+  t: TFunction<'settings'>;
+  email: string;
+  /** Versión de `package.json`, inyectada en el build. */
+  version: string;
+  onSignOut: () => void;
+}

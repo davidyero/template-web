@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { env } from '@app/config/env';
 import { useSessionStore } from '@app/store/sessionStore';
 import { signOut } from '@shared/services/session/signOut';
+import type { SettingsViewModel } from './SettingsView.types';
 
-export const useSettingsView = () => {
+export const useSettingsView = (): SettingsViewModel => {
   const { t } = useTranslation('settings');
   const queryClient = useQueryClient();
   const email = useSessionStore((s) => s.user?.email ?? '');

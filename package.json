@@ -1,6 +1,6 @@
 {
   "name": "template-web",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "description": "Plantilla web del ecosistema super-davidyero: Vite + React 19 + @davidyero/ui-web.",
@@ -57,13 +57,13 @@
     "eslint": "^10.14.0",
     "eslint-config-davidyero": "github:davidyero/eslint-config-davidyero#v0.1.0",
     "husky": "~9.1.7",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.0.1",
     "lint-staged": "^17.6.0",
     "prettier": "~3.4.2",
     "typescript": "^6.0.3",
     "vite": "^8.3.6",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.0",
     "workbox-window": "~7.4.1"
   }
 }
