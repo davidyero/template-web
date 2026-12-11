@@ -51,6 +51,8 @@ describe('Registro', () => {
     await fill('Correo', 'ana@correo.com');
     await fill('Contraseña', 'Clave1234');
     await fill('Repite la contraseña', 'Clave1234');
+    await userEvent.click(screen.getByRole('checkbox', { name: /Términos y condiciones/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Política de privacidad/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
     await waitFor(() => expect(authApi.register).toHaveBeenCalledTimes(1));
     expect(vi.mocked(authApi.register).mock.calls[0]?.[0]).toEqual({
@@ -60,5 +62,19 @@ describe('Registro', () => {
       password: 'Clave1234',
       passwordConfirmation: 'Clave1234',
     });
+  });
+
+  it('términos y privacidad son dos casillas obligatorias: sin la de privacidad no envía', async () => {
+    renderView(<RegisterView />);
+    await fill('Nombre', 'Ana');
+    await fill('Nombre de usuario', 'ana');
+    await fill('Correo', 'ana@correo.com');
+    await fill('Contraseña', 'Clave1234');
+    await fill('Repite la contraseña', 'Clave1234');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('checkbox', { name: /Términos y condiciones/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(await screen.findByText(/aceptar la política de privacidad/)).toBeInTheDocument();
+    expect(authApi.register).not.toHaveBeenCalled();
   });
 });

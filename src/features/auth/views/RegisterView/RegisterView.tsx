@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { SuperButton } from '@davidyero/ui-web/SuperButton';
 import { SuperInput } from '@davidyero/ui-web/SuperInput';
+import { SuperLegalConsent } from '@davidyero/ui-web/SuperLegalConsent';
 import { SuperTypography } from '@davidyero/ui-web/SuperTypography';
 import { AuthLayout } from '../../components/AuthLayout/AuthLayout';
 import { Fields } from './RegisterView.styles';
@@ -80,6 +81,7 @@ const RegisterView = (): ReactElement => {
           fullWidth
         />
       </Fields>
+      <SuperLegalConsent {...v.consent} locale={v.locale} disabled={v.loading} />
       <SuperButton type="submit" loading={v.loading} fullWidth>
         {v.t('register.submit')}
       </SuperButton>

@@ -2,7 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { isLegalConsentComplete } from '@davidyero/ui-web/SuperLegalConsent';
 import { toast } from '@davidyero/ui-web/toast';
+import { env } from '@app/config/env';
 import { paths } from '@app/router/paths';
 import { useSessionStore } from '@app/store/sessionStore';
 import { useUiStore } from '@app/store/uiStore';
@@ -29,6 +31,10 @@ export const useRegisterView = () => {
   const locale = useUiStore((s) => s.locale);
   const [values, setValues] = useState<RegisterValues>(EMPTY);
   const [errors, setErrors] = useState<RegisterErrors>({});
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  /** Los avisos de las casillas solo salen tras intentar enviar. */
+  const [showConsentErrors, setShowConsentErrors] = useState(false);
 
   const toMessages = (rules: Partial<Record<RuleField, string>>): RegisterErrors =>
     Object.fromEntries(
@@ -67,7 +73,9 @@ export const useRegisterView = () => {
     event.preventDefault();
     const rules = rulesOf(registerSchema, values);
     setErrors(toMessages(rules));
-    if (Object.keys(rules).length === 0) register.mutate();
+    setShowConsentErrors(true);
+    const consent = isLegalConsentComplete(termsAccepted, privacyAccepted);
+    if (Object.keys(rules).length === 0 && consent) register.mutate();
   };
 
   return {
@@ -77,6 +85,16 @@ export const useRegisterView = () => {
     errors,
     validateField,
     loading: register.isPending,
+    locale,
+    consent: {
+      termsUrl: env.legal.terms,
+      privacyUrl: env.legal.privacy,
+      termsAccepted,
+      privacyAccepted,
+      onTermsChange: setTermsAccepted,
+      onPrivacyChange: setPrivacyAccepted,
+      showErrors: showConsentErrors,
+    },
     onSubmit,
     goLogin: () => navigate(paths.login),
   };
