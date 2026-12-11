@@ -1,6 +1,6 @@
 {
   "name": "template-web",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "Plantilla web del ecosistema super-davidyero: Vite + React 19 + @davidyero/ui-web.",
@@ -47,7 +47,7 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "~16.1.0",
     "@testing-library/user-event": "~14.5.2",
     "@types/node": "^26.6.6",
