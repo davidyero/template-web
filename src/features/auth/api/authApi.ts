@@ -20,6 +20,10 @@ export const authApi = {
     ),
   login: async (email: string, password: string): Promise<AuthResponse> =>
     authResponseSchema.parse((await http.post('/auth/login', { email, password })).data),
+  // Borra la cuenta del usuario con sesión (el servidor la identifica por el token).
+  deleteAccount: async (): Promise<void> => {
+    await http.delete('/auth/account');
+  },
   forgotPassword: async (email: string): Promise<void> => {
     await http.post('/auth/forgot-password', { email });
   },
