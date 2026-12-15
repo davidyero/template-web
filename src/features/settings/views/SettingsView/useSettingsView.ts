@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from '@davidyero/ui-web/toast';
 import { env } from '@app/config/env';
 import { useSessionStore } from '@app/store/sessionStore';
-import { authApi } from '@features/auth/api/authApi';
 import { useErrorMessage } from '@shared/hooks/useErrorMessage';
 import { signOut } from '@shared/services/session/signOut';
+import { settingsApi } from '../../api/settingsApi';
 import type { SettingsViewModel } from './SettingsView.types';
 
 export const useSettingsView = (): SettingsViewModel => {
@@ -16,7 +16,7 @@ export const useSettingsView = (): SettingsViewModel => {
   const email = useSessionStore((s) => s.user?.email ?? '');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deletion = useMutation({
-    mutationFn: authApi.deleteAccount,
+    mutationFn: settingsApi.deleteAccount,
     onSuccess: () => {
       setDeleteOpen(false);
       signOut(queryClient);

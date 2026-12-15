@@ -1,17 +1,17 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { authApi } from '@features/auth/api/authApi';
+import { settingsApi } from './api/settingsApi';
 import { useSessionStore } from '@app/store/sessionStore';
 import { renderView } from '../../test/render';
 import SettingsView from './views/SettingsView/SettingsView';
 
-vi.mock('@features/auth/api/authApi', () => ({
-  authApi: { deleteAccount: vi.fn() },
+vi.mock('./api/settingsApi', () => ({
+  settingsApi: { deleteAccount: vi.fn() },
 }));
 
 describe('Ajustes', () => {
   beforeEach(() => {
-    vi.mocked(authApi.deleteAccount).mockReset();
+    vi.mocked(settingsApi.deleteAccount).mockReset();
     useSessionStore
       .getState()
       .setSession(
@@ -33,12 +33,12 @@ describe('Ajustes', () => {
   });
 
   it('borra la cuenta tras confirmar y cierra la sesión', async () => {
-    vi.mocked(authApi.deleteAccount).mockResolvedValue();
+    vi.mocked(settingsApi.deleteAccount).mockResolvedValue();
     renderView(<SettingsView />);
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }));
-    expect(authApi.deleteAccount).not.toHaveBeenCalled();
+    expect(settingsApi.deleteAccount).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Sí, eliminar' }));
-    await waitFor(() => expect(authApi.deleteAccount).toHaveBeenCalledOnce());
+    await waitFor(() => expect(settingsApi.deleteAccount).toHaveBeenCalledOnce());
     await waitFor(() => expect(useSessionStore.getState().user).toBeNull());
   });
 });
