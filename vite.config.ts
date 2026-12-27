@@ -9,7 +9,8 @@ const pkg = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'ut
   version: string;
 };
 
-// `npm run init` reescribe APP_NAME y THEME_COLOR.
+// `npm run init` reescribe APP_NAME. THEME_COLOR se ajusta a mano, junto con
+// src/app/theme/tokens.ts y el meta theme-color de index.html.
 const APP_NAME = 'Template';
 const THEME_COLOR = '#4f46e5';
 
