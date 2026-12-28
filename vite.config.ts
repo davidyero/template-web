@@ -4,15 +4,14 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { themeColor } from './src/app/theme/themeColor.ts';
 
 const pkg = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as {
   version: string;
 };
 
-// `npm run init` reescribe APP_NAME. THEME_COLOR se ajusta a mano, junto con
-// src/app/theme/tokens.ts y el meta theme-color de index.html.
+// `npm run init` reescribe APP_NAME.
 const APP_NAME = 'Template';
-const THEME_COLOR = '#4f46e5';
 
 export default defineConfig({
   define: {
@@ -34,7 +33,7 @@ export default defineConfig({
       manifest: {
         name: APP_NAME,
         short_name: APP_NAME,
-        theme_color: THEME_COLOR,
+        theme_color: themeColor.light,
         background_color: '#ffffff',
         display: 'standalone',
         scope: '/',

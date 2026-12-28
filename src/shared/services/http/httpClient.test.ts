@@ -1,6 +1,12 @@
-import { AxiosError, type AxiosAdapter } from 'axios';
+import {
+  AxiosError,
+  type AxiosAdapter,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { loaderStore } from '@davidyero/ui-web/loader';
-import { http } from './httpClient';
+import { useSessionStore } from '@app/store/sessionStore';
+import { http, setSessionExpiredHandler } from './httpClient';
 
 /** Adaptador que deja la petición colgada hasta que el test la resuelva. */
 const pendingAdapter = () => {
@@ -39,5 +45,96 @@ describe('httpClient', () => {
       Promise.reject(new AxiosError('caída', 'ERR_NETWORK', config));
     await expect(http.get('/falla', { adapter })).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
     expect(loaderStore.getActive()).toBe(0);
+  });
+});
+
+describe('refresh del token', () => {
+  const user = { id: '1', name: 'Ana', username: 'ana', email: 'ana@correo.com' };
+  const oldTokens = { accessToken: 'viejo', refreshToken: 'r1' };
+  const newTokens = { accessToken: 'nuevo', refreshToken: 'r2' };
+  const originalAdapter = http.defaults.adapter;
+  const onExpired = vi.fn();
+  const refresh = vi.fn<AxiosAdapter>();
+
+  const reply = (
+    config: InternalAxiosRequestConfig,
+    status: number,
+    data: unknown,
+  ): Promise<AxiosResponse> => {
+    const response = { data, status, statusText: '', headers: {}, config };
+    return status < 400
+      ? Promise.resolve(response)
+      : Promise.reject(new AxiosError('fallo', undefined, config, null, response));
+  };
+
+  beforeEach(() => {
+    onExpired.mockReset();
+    refresh.mockReset();
+    setSessionExpiredHandler(onExpired);
+    useSessionStore.getState().setSession(oldTokens, user);
+    // El servidor solo acepta el access token nuevo.
+    http.defaults.adapter = (config) => {
+      if (config.url === '/auth/refresh') return refresh(config);
+      return config.headers.Authorization === 'Bearer nuevo'
+        ? reply(config, 200, 'ok')
+        : reply(config, 401, { error: { code: 'TOKEN_EXPIRED' } });
+    };
+  });
+
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter;
+    setSessionExpiredHandler(() => undefined);
+    vi.unstubAllGlobals();
+    useSessionStore.getState().clear();
+    loaderStore.reset();
+  });
+
+  it('renueva una sola vez para varias peticiones y las reintenta', async () => {
+    refresh.mockImplementation((config) => reply(config, 200, { tokens: newTokens }));
+    const [a, b] = await Promise.all([http.get('/a'), http.get('/b')]);
+    expect([a.data, b.data]).toEqual(['ok', 'ok']);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(useSessionStore.getState().tokens).toEqual(newTokens);
+  });
+
+  it('si el refresh falla por red, conserva la sesión y devuelve ese error', async () => {
+    refresh.mockImplementation((config) =>
+      Promise.reject(new AxiosError('caída', 'ERR_NETWORK', config)),
+    );
+    await expect(http.get('/a')).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(onExpired).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().tokens).toEqual(oldTokens);
+  });
+
+  it('si el refresh da un 5xx, conserva la sesión', async () => {
+    refresh.mockImplementation((config) => reply(config, 503, ''));
+    await expect(http.get('/a')).rejects.toMatchObject({ status: 503 });
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  it('si el servidor rechaza el refresh, la sesión caduca', async () => {
+    refresh.mockImplementation((config) => reply(config, 401, { error: { code: 'UNAUTHORIZED' } }));
+    await expect(http.get('/a')).rejects.toMatchObject({ code: 'TOKEN_EXPIRED' });
+    expect(onExpired).toHaveBeenCalled();
+  });
+
+  it('si otra pestaña ya rotó los tokens, los adopta sin gastar el refresh antiguo', async () => {
+    const { name } = useSessionStore.persist.getOptions();
+    localStorage.setItem(
+      name ?? '',
+      JSON.stringify({ state: { tokens: newTokens, user, endedBy: null }, version: 1 }),
+    );
+    expect(useSessionStore.getState().tokens).toEqual(oldTokens);
+    expect((await http.get('/a')).data).toBe('ok');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(useSessionStore.getState().tokens).toEqual(newTokens);
+  });
+
+  it('renueva dentro de un lock compartido entre pestañas', async () => {
+    const request = vi.fn((_name: string, run: () => Promise<unknown>) => run());
+    vi.stubGlobal('navigator', { locks: { request } });
+    refresh.mockImplementation((config) => reply(config, 200, { tokens: newTokens }));
+    await http.get('/a');
+    expect(request).toHaveBeenCalledOnce();
   });
 });

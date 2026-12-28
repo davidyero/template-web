@@ -1,7 +1,8 @@
 import { defineTokens } from '@davidyero/ui-web/theme';
+import { brandColor } from './themeColor';
 
 /**
- * EL aspecto de la app, en un solo archivo. Los componentes de @davidyero/ui-web leen estos
+ * EL aspecto de la app, salvo el color de marca (`themeColor.ts`). Los componentes de @davidyero/ui-web leen estos
  * tokens como variables CSS: cambiar aquí cambia toda la app, en claro y en oscuro. Lo que
  * no definas cae a los valores neutros de la librería.
  *
@@ -13,7 +14,7 @@ export const appTokens = defineTokens({
     background: '#f7f7fb',
     surface: '#ffffff',
     surfaceSunken: '#f0f0f6',
-    primary: '#4f46e5',
+    primary: brandColor,
     primaryHover: '#4338ca',
     onPrimary: '#ffffff',
     primarySoft: '#eef2ff',
@@ -36,6 +37,3 @@ export const appTokens = defineTokens({
     radius: { md: '12px', lg: '16px' },
   },
 });
-
-/** Color de la barra del navegador en móvil (meta theme-color), por modo. */
-export const themeColor = { light: '#4f46e5', dark: '#0f1020' } as const;

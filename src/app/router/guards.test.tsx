@@ -32,6 +32,12 @@ describe('guards', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(`login|{"from":"${paths.home}"}`);
   });
 
+  it('tras cerrar sesión a propósito, el login no recuerda la ruta anterior', () => {
+    useSessionStore.getState().clear('signedOut');
+    renderAt(paths.home);
+    expect(screen.getByTestId('where')).toHaveTextContent('login|null');
+  });
+
   it('con sesión, la ruta protegida se ve y el login lleva al inicio', () => {
     useSessionStore
       .getState()

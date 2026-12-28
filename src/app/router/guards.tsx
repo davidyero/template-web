@@ -9,13 +9,14 @@ export const PublicOnly = (): ReactElement => {
   return authed ? <Navigate to={paths.home} replace /> : <Outlet />;
 };
 
-/** Con sesión. Sin ella, al login recordando a dónde iba. */
+/** Con sesión. Sin ella, al login recordando a dónde iba, salvo si la cerró a propósito. */
 export const RequireAuth = (): ReactElement => {
   const authed = useSessionStore((s) => s.tokens !== null);
+  const signedOut = useSessionStore((s) => s.endedBy === 'signedOut');
   const location = useLocation();
   return authed ? (
     <Outlet />
   ) : (
-    <Navigate to={paths.login} replace state={{ from: location.pathname }} />
+    <Navigate to={paths.login} replace state={signedOut ? null : { from: location.pathname }} />
   );
 };
