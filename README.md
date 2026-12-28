@@ -8,7 +8,8 @@ todo lo innegociable ya hecho, en vez de volver a generarlo archivo por archivo.
 - **Vite + React 19 + TypeScript estricto**, arquitectura vertical slice (`app/`,
   `features/`, `shared/`).
 - **Design system `@davidyero/ui-web`** instalado por git, sin copias locales de los
-  `Super*`. El aspecto de la app vive en **un solo archivo**: `src/app/theme/tokens.ts`.
+  `Super*`. El aspecto de la app vive en `src/app/theme/tokens.ts` y su color de marca en
+  `src/app/theme/themeColor.ts`.
 - **Auth completa** contra el contrato del monolito: login (con idioma y tema arriba),
   registro con los **5 campos** validados con Zod y errores por campo desde i18n, olvido y
   reset de contraseña con código, refresh token rotativo, guards de rutas y aviso de sesión
@@ -58,11 +59,16 @@ Al crear la app: rama `develop` desde el commit inicial, y en Amplify conectar `
 
 ## Cambiar el aspecto
 
-Todo está en `src/app/theme/tokens.ts`: colores de claro y oscuro, fuentes, radios y
+Está en `src/app/theme/tokens.ts`: colores de claro y oscuro, fuentes, radios y
 sombras. Los componentes de la librería leen esos tokens como variables CSS (`--sd-*`),
 así que no hay que tocar ningún componente. Reglas de contraste: `onPrimary` solo sobre
 `primary` pleno y cada fondo soft con su texto (`primarySoft` → `primarySoftText`…).
 Compruébalo en los dos modos.
+
+El color de marca va aparte, en `src/app/theme/themeColor.ts`: de ahí salen `primary` en
+claro, la barra del navegador y el manifest de la PWA. Al cambiarlo, cambia también a mano
+lo que no puede importarlo: el meta `theme-color` de `index.html`, `public/favicon.svg` y los
+PNG de `public/` que se generan desde ese SVG.
 
 Si te falta un aspecto, una variante o una prop, **se añade a `@davidyero/ui-web`** (y se
 sube la etiqueta), nunca un componente nuevo en la app. Los iconos se registran por nombre

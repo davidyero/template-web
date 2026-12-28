@@ -2,6 +2,7 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { loaderStore } from '@davidyero/ui-web/loader';
 import { env } from '@app/config/env';
 import { useSessionStore } from '@app/store/sessionStore';
+import { AppError } from '@shared/services/errors/AppError';
 import { normalizeError } from '@shared/services/errors/normalizeError';
 import { tokensSchema, type Tokens } from '@shared/services/session/sessionSchemas';
 
@@ -38,21 +39,44 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
-// Refresh ÚNICO: si varias peticiones caducan a la vez, todas esperan al mismo.
-let refreshing: Promise<Tokens> | null = null;
+interface RefreshResult {
+  tokens: Tokens;
+  /** false = otra petición u otra pestaña ya había renovado: solo se adoptan sus tokens. */
+  rotated: boolean;
+}
 
-const refreshTokens = async (): Promise<Tokens> => {
-  const refreshToken = useSessionStore.getState().tokens?.refreshToken;
-  if (!refreshToken) throw new Error('no refresh token');
-  const { data } = await http.post<unknown>(
-    '/auth/refresh',
-    { refreshToken },
-    { silent: true, skipAuthRefresh: true },
-  );
-  const tokens = tokensSchema.parse((data as { tokens: unknown }).tokens);
-  useSessionStore.getState().setTokens(tokens);
-  return tokens;
+// El refresh token es rotativo y se comparte entre pestañas: solo una puede gastarlo a la vez.
+// Sin Web Locks (navegador antiguo o http sin TLS) se renueva igual, sin ese turno.
+const withRefreshLock = async (run: () => Promise<RefreshResult>): Promise<RefreshResult> => {
+  const locks = (navigator as Partial<Navigator>).locks;
+  return locks ? await locks.request(`${env.appSlug}:auth-refresh`, run) : run();
 };
+
+const refreshTokens = (staleAuthorization: unknown): Promise<RefreshResult> =>
+  withRefreshLock(async () => {
+    // Otra pestaña pudo rotar los tokens mientras esta tenía los antiguos en memoria.
+    await useSessionStore.persist.rehydrate();
+    const stored = useSessionStore.getState().tokens;
+    if (!stored?.refreshToken) throw new AppError('UNAUTHORIZED', 401);
+    if (staleAuthorization !== `Bearer ${stored.accessToken}`)
+      return { tokens: stored, rotated: false };
+
+    const { data } = await http.post<unknown>(
+      '/auth/refresh',
+      { refreshToken: stored.refreshToken },
+      { silent: true, skipAuthRefresh: true },
+    );
+    const tokens = tokensSchema.parse((data as { tokens: unknown }).tokens);
+    useSessionStore.getState().setTokens(tokens);
+    return { tokens, rotated: true };
+  });
+
+// Refresh ÚNICO: si varias peticiones caducan a la vez, todas esperan al mismo.
+let refreshing: Promise<RefreshResult> | null = null;
+
+/** El servidor rechazó el refresh token (o no hay): la sesión no tiene remedio. */
+const isRefreshRejected = (error: AppError): boolean =>
+  error.status === 401 || error.status === 403;
 
 http.interceptors.response.use(
   (response) => {
@@ -71,14 +95,18 @@ http.interceptors.response.use(
       appError.code === 'TOKEN_EXPIRED'
     ) {
       try {
-        refreshing ??= refreshTokens().finally(() => {
+        refreshing ??= refreshTokens(config.headers.Authorization).finally(() => {
           refreshing = null;
         });
-        const tokens = await refreshing;
-        config._retried = true;
+        const { tokens, rotated } = await refreshing;
+        // Unos tokens adoptados pueden estar caducados también: aún les queda su refresh.
+        config._retried = rotated;
         config.headers.Authorization = `Bearer ${tokens.accessToken}`;
         return http(config);
-      } catch {
+      } catch (cause) {
+        const refreshError = normalizeError(cause);
+        // Sin red, timeout o 5xx: el refresh token sigue valiendo, así que la sesión se conserva.
+        if (!isRefreshRejected(refreshError)) return Promise.reject(refreshError);
         onSessionExpired();
         return Promise.reject(appError);
       }
