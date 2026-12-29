@@ -68,7 +68,9 @@ Compruébalo en los dos modos.
 El color de marca va aparte, en `src/app/theme/themeColor.ts`: de ahí salen `primary` en
 claro, la barra del navegador y el manifest de la PWA. Al cambiarlo, cambia también a mano
 lo que no puede importarlo: el meta `theme-color` de `index.html`, `public/favicon.svg` y los
-PNG de `public/` que se generan desde ese SVG.
+PNG de `public/` que se generan desde ese SVG. Ajusta también en `src/app/theme/tokens.ts` los
+tonos derivados, que son literales: `primaryHover`, `primarySoft`, `primarySoftText` y
+`focusRing` en claro, y en oscuro esos mismos más `primary` y `onPrimary`.
 
 Si te falta un aspecto, una variante o una prop, **se añade a `@davidyero/ui-web`** (y se
 sube la etiqueta), nunca un componente nuevo en la app. Los iconos se registran por nombre

@@ -130,6 +130,41 @@ describe('refresh del token', () => {
     expect(useSessionStore.getState().tokens).toEqual(newTokens);
   });
 
+  it('si se cierra sesión con el refresh en vuelo, no la revive', async () => {
+    refresh.mockImplementation((config) => {
+      useSessionStore.getState().clear('signedOut');
+      return reply(config, 200, { tokens: newTokens });
+    });
+    await expect(http.get('/a')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(useSessionStore.getState()).toMatchObject({ tokens: null, endedBy: 'signedOut' });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['acepta', 200, { tokens: newTokens }],
+    ['rechaza', 401, { error: { code: 'UNAUTHORIZED' } }],
+  ])(
+    'si otra pestaña entra con otra cuenta y el servidor %s el refresh, conserva la cuenta nueva',
+    async (_case, status, data) => {
+      const otherUser = { ...user, id: '2' };
+      const otherTokens = { accessToken: 'otra', refreshToken: 'o1' };
+      refresh.mockImplementation((config) => {
+        localStorage.setItem(
+          useSessionStore.persist.getOptions().name ?? '',
+          JSON.stringify({
+            state: { tokens: otherTokens, user: otherUser, endedBy: null },
+            version: 1,
+          }),
+        );
+        return reply(config, status, data);
+      });
+      await expect(http.get('/a')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(useSessionStore.getState()).toMatchObject({ tokens: otherTokens, user: otherUser });
+      expect(onExpired).not.toHaveBeenCalled();
+    },
+  );
+
   it('renueva dentro de un lock compartido entre pestañas', async () => {
     const request = vi.fn((_name: string, run: () => Promise<unknown>) => run());
     vi.stubGlobal('navigator', { locks: { request } });
