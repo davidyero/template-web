@@ -88,7 +88,9 @@ App web del ecosistema super-davidyero, creada desde \`davidyero/template-web\`.
   en \`/api/${slug}\`. Contrato de auth: \`/auth/register|login|refresh|forgot-password|reset-password|logout\` y \`/me\`.
 - Design system: \`@davidyero/ui-web\`. El aspecto de la app está en \`src/app/theme/tokens.ts\`
   y el color de marca en \`src/app/theme/themeColor.ts\`. Al cambiar el de marca, cambia también
-  a mano el meta \`theme-color\` de \`index.html\`, \`public/favicon.svg\` y sus PNG.
+  a mano el meta \`theme-color\` de \`index.html\`, \`public/favicon.svg\` y sus PNG, y en \`tokens.ts\`
+  los tonos derivados: \`primaryHover\`, \`primarySoft\`, \`primarySoftText\` y \`focusRing\` en
+  claro, y en oscuro esos mismos más \`primary\` y \`onPrimary\`.
 - Despliegue: push a \`main\` → AWS Amplify (\`amplify.yml\`). CI en GitHub Actions.
 
 \`\`\`bash
